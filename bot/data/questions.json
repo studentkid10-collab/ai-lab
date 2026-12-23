@@ -1,0 +1,27 @@
+[
+  {
+    "question": "Як називають всесвітню мережу комп'ютерів?",
+    "options": ["Інтернет", "Текстовий редактор", "Операційна система", "Принтер"],
+    "answer": 0
+  },
+  {
+    "question": "Де було створено перший вебсайт?",
+    "options": ["Google", "CERN", "Microsoft", "Yahoo"],
+    "answer": 1
+  },
+  {
+    "question": "Що означає скорочення Wi-Fi?",
+    "options": ["Wireless Fidelity", "Windows File", "Web Finder", "Wide Internet"],
+    "answer": 0
+  },
+  {
+    "question": "Який пристрій з'єднує комп'ютер із мережею?",
+    "options": ["Миша", "Колонки", "Мережна карта", "Сканер"],
+    "answer": 2
+  },
+  {
+    "question": "Яке розширення найчастіше мають сторінки вебсайтів?",
+    "options": [".mp3", ".html", ".exe", ".zip"],
+    "answer": 1
+  }
+]

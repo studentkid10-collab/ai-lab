@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Генератор мемів котика Санаші</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111827;
+      --panel: #1f2937;
+      --accent: #8b5cf6;
+      --accent-2: #ec4899;
+      --text: #f9fafb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, sans-serif;
+    }
+
+    main {
+      width: min(980px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 40px;
+    }
+
+    h1 {
+      margin: 0 0 20px;
+      text-align: center;
+      font-size: clamp(24px, 5vw, 42px);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 20px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .templates {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .template-button {
+      min-width: 0;
+      padding: 5px;
+      border: 3px solid transparent;
+      border-radius: 10px;
+      background: #374151;
+      cursor: pointer;
+    }
+
+    .template-button.active {
+      border-color: #facc15;
+    }
+
+    .template-button img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      border-radius: 6px;
+    }
+
+    label {
+      display: block;
+      margin: 12px 0 6px;
+      font-weight: 700;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #4b5563;
+      border-radius: 8px;
+      background: #111827;
+      color: var(--text);
+      font-size: 16px;
+    }
+
+    .actions {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    button, .upload-label {
+      min-height: 44px;
+      border: 0;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: white;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .upload-label {
+      display: grid;
+      place-items: center;
+      text-align: center;
+    }
+
+    #upload {
+      display: none;
+    }
+
+    .canvas-wrap {
+      display: grid;
+      place-items: center;
+      min-height: 420px;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border-radius: 12px;
+      background: #374151;
+    }
+
+    @media (max-width: 760px) {
+      main { width: min(620px, calc(100% - 20px)); }
+      .layout { grid-template-columns: 1fr; }
+      .canvas-wrap { min-height: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Генератор мемів котика Санаші</h1>
+    <div class="layout">
+      <section class="panel" aria-label="Налаштування мему">
+        <div class="templates">
+          <button class="template-button active" type="button" data-src="templates/meme1.jpg" aria-label="Шаблон один">
+            <img src="templates/meme1.jpg" alt="Шаблон 1">
+          </button>
+          <button class="template-button" type="button" data-src="templates/meme2.jpg" aria-label="Шаблон два">
+            <img src="templates/meme2.jpg" alt="Шаблон 2">
+          </button>
+          <button class="template-button" type="button" data-src="templates/meme3.jpg" aria-label="Шаблон три">
+            <img src="templates/meme3.jpg" alt="Шаблон 3">
+          </button>
+        </div>
+
+        <label class="upload-label" for="upload">Завантажити свою картинку</label>
+        <input id="upload" type="file" accept="image/*">
+
+        <label for="topText">Верхній текст</label>
+        <input id="topText" type="text" placeholder="Верхній текст">
+
+        <label for="bottomText">Нижній текст</label>
+        <input id="bottomText" type="text" placeholder="Нижній текст">
+
+        <div class="actions">
+          <button id="download" type="button">Завантажити мем</button>
+        </div>
+      </section>
+
+      <section class="panel canvas-wrap" aria-label="Попередній перегляд мему">
+        <canvas id="memeCanvas" width="800" height="800"></canvas>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("memeCanvas");
+    const context = canvas.getContext("2d");
+    const topInput = document.getElementById("topText");
+    const bottomInput = document.getElementById("bottomText");
+    const uploadInput = document.getElementById("upload");
+    const templateButtons = [...document.querySelectorAll(".template-button")];
+    let currentImage = new Image();
+
+    function loadImage(src) {
+      currentImage = new Image();
+      currentImage.onload = drawMeme;
+      currentImage.onerror = () => {
+        context.fillStyle = "#374151";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.fillStyle = "#ffffff";
+        context.textAlign = "center";
+        context.font = "32px Arial";
+        context.fillText("Картинку не вдалося завантажити", canvas.width / 2, canvas.height / 2);
+      };
+      currentImage.src = src;
+    }
+
+    function drawWrappedText(text, y) {
+      const words = text.trim().split(/\s+/);
+      const lines = [];
+      let line = "";
+      const maxWidth = canvas.width - 60;
+      const fontSize = Math.max(34, Math.min(64, canvas.width / 10));
+
+      context.font = `900 ${fontSize}px Impact, Arial Black, sans-serif`;
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.lineJoin = "round";
+      context.strokeStyle = "black";
+      context.fillStyle = "white";
+      context.lineWidth = Math.max(5, fontSize / 12);
+
+      for (const word of words) {
+        const testLine = line ? `${line} ${word}` : word;
+        if (context.measureText(testLine).width > maxWidth && line) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = testLine;
+        }
+      }
+      if (line) lines.push(line);
+
+      const lineHeight = fontSize * 1.12;
+      const startY = y < canvas.height / 2
+        ? y
+        : y - (lines.length - 1) * lineHeight;
+
+      lines.forEach((item, index) => {
+        const lineY = startY + index * lineHeight;
+        context.strokeText(item, canvas.width / 2, lineY, maxWidth);
+        context.fillText(item, canvas.width / 2, lineY, maxWidth);
+      });
+    }
+
+    function drawMeme() {
+      const scale = Math.max(canvas.width / currentImage.naturalWidth, canvas.height / currentImage.naturalHeight);
+      const width = currentImage.naturalWidth * scale;
+      const height = currentImage.naturalHeight * scale;
+      const x = (canvas.width - width) / 2;
+      const y = (canvas.height - height) / 2;
+
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(currentImage, x, y, width, height);
+      drawWrappedText(topInput.value, 55);
+      drawWrappedText(bottomInput.value, canvas.height - 55);
+    }
+
+    templateButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        templateButtons.forEach((item) => item.classList.remove("active"));
+        button.classList.add("active");
+        loadImage(button.dataset.src);
+      });
+    });
+
+    uploadInput.addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        templateButtons.forEach((item) => item.classList.remove("active"));
+        loadImage(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    topInput.addEventListener("input", drawMeme);
+    bottomInput.addEventListener("input", drawMeme);
+
+    document.getElementById("download").addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = "mem-sanashi.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    loadImage("templates/meme1.jpg");
+  </script>
+</body>
+</html>
